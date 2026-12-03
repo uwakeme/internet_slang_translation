@@ -9397,6 +9397,20 @@ const allWords = [
       "吐槽"
     ],
     "brief": "硬蹭热梗"
+  },
+  {
+    "id": 826,
+    "word": "SOTA",
+    "meaning": "State of the Art的缩写，指当前最先进、最顶尖的水平",
+    "example": "这个方案做到了SOTA → 这个方案达到了当前最先进水平",
+    "categoryId": 6,
+    "tags": [
+      "最先进",
+      "顶尖水平",
+      "英文缩写",
+      "技术黑话"
+    ],
+    "brief": "最先进水平"
   }
 ]
 module.exports = allWords
