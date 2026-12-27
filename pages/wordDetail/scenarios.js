@@ -1,5 +1,5 @@
-// 词汇详情页的使用场景数据： keyed by 词条名，仅部分高频词有人工编写的场景，
-// 其余词条由 wordDetail.js 生成通用兜底场景
+// 词汇详情页的使用场景数据：keyed by 词条名。
+// 仅部分高频词有人工编写的场景，其余词条详情页不展示「场景应用」区块。
 var scenarioMap = {
   '赋能': [
     {
@@ -77,10 +77,6 @@ var scenarioMap = {
   ]
 }
 
-// 有人工场景的词条名单（详情页据此决定展示方式）
-var customWords = Object.keys(scenarioMap)
-
 module.exports = {
-  scenarioMap: scenarioMap,
-  customWords: customWords
+  scenarioMap: scenarioMap
 }

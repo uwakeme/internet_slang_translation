@@ -170,6 +170,22 @@ test('getPopularTags / getRelatedWords 正常返回', () => {
   assert.ok(dataModule.getRelatedWords(words[0].id).length >= 0)
 })
 
+test('搜索结果按相关性排序，精确匹配排最前', () => {
+  assert.strictEqual(dataModule.searchWords('闭环')[0].word, '闭环')
+  assert.strictEqual(dataModule.searchWords('赋能')[0].word, '赋能')
+})
+
+test('相关词条不再是同分类前 5 个词的固定组合', () => {
+  const list = dataModule.getWordsByCategory(1)
+  let same = 0
+  list.forEach(word => {
+    const related = dataModule.getRelatedWords(word.id).map(item => item.id)
+    const firstFive = list.filter(item => item.id !== word.id).slice(0, 5).map(item => item.id)
+    if (JSON.stringify(related) === JSON.stringify(firstFive)) same++
+  })
+  assert.ok(same <= 2, `同质化相关词条过多: ${same}/${list.length}`)
+})
+
 test('getTodayHotWords 按日期轮换且同日稳定', () => {
   const day1 = dataModule.getTodayHotWords(new Date(2026, 9, 12))
   const day1Again = dataModule.getTodayHotWords(new Date(2026, 9, 12))
@@ -213,6 +229,20 @@ test('人话→黑话（回归）：不再产生词语沙拉', () => {
   const r = translator.translateToJargon('我们要提高沟通效率，改进管理方法')
   assert.strictEqual(r.matched, 0, `不应替换，实际命中 ${r.matched}`)
   assert.strictEqual(r.text, '我们要提高沟通效率，改进管理方法', '原文应保持不变')
+})
+
+test('人话→黑话：首义与 brief 可反向命中', () => {
+  const r1 = translator.translateToJargon('请给我一些帮助')
+  assert.ok(r1.text.includes('赋能'), `首义未命中: ${r1.text}`)
+  const r2 = translator.translateToJargon('这个方案需要具体方法')
+  assert.ok(r2.text.includes('抓手'), `释义首义未命中: ${r2.text}`)
+})
+
+test('人话→黑话：默认短语的目标词都在词库中', () => {
+  const targets = ['深度对齐', '需要赋能', '业务闭环', '对齐认知', '拉通资源', '沉淀经验', '输出方案', '聚焦核心', '抽象问题', '降本增效']
+  const wordSet = new Set(words.map(w => w.word))
+  const missing = targets.filter(target => !wordSet.has(target))
+  assert.deepStrictEqual(missing, [], `缺少: ${missing.join('、')}`)
 })
 
 test('人话→黑话：整段短语可替换', () => {
@@ -294,12 +324,12 @@ test('同步翻译并写入历史（无人工延迟）', () => {
   page.translate()
 
   assert.ok(page.data.result.includes('统一认识'), `翻译结果异常: ${page.data.result}`)
-  assert.strictEqual(page.data.translating, false)
+  assert.strictEqual(page.data.noMatch, false, '不应判定为无匹配')
   assert.strictEqual(page.data.history.length, 1, '历史未写入')
   assert.ok(/^\d{2}:\d{2}$/.test(page.data.history[0].time), `时间格式异常: ${page.data.history[0].time}`)
 })
 
-test('无法翻译时 noMatch 置位且历史仍记录', () => {
+test('无法翻译时 noMatch 置位且不写入历史', () => {
   installStubs({})
   const page = loadPage('../pages/translate/translate.js')
   page.setData({ inputText: '今天天气不错，我去吃饭了', mode: 'toJargon' })
@@ -307,6 +337,7 @@ test('无法翻译时 noMatch 置位且历史仍记录', () => {
 
   assert.strictEqual(page.data.noMatch, true)
   assert.strictEqual(page.data.result, '今天天气不错，我去吃饭了')
+  assert.strictEqual(page.data.history.length, 0, '无命中不应写入历史')
 })
 
 test('同一输入重复翻译不堆积历史', () => {
@@ -438,6 +469,55 @@ test('分类页跳转 URL 只传 categoryId，收藏夹入口可用', () => {
 
   page.goToFavorites()
   assert.strictEqual(global.__navUrls[global.__navUrls.length - 1], '/pages/wordList/wordList?favorites=1')
+})
+
+test('wordList 分类参数非法时展示空态而不是崩溃', () => {
+  installStubs({})
+  const page = loadPage('../pages/wordList/wordList.js')
+  page.onLoad({ categoryId: 'abc' })
+
+  assert.strictEqual(page.data.words.length, 0)
+  assert.strictEqual(page.data.total, 0)
+  assert.strictEqual(page.data.hasMore, false)
+})
+
+test('翻译页切换方向保留输入并立即翻译', () => {
+  installStubs({})
+  const page = loadPage('../pages/translate/translate.js')
+  page.setData({ inputText: '我们要赋能业务', mode: 'toHuman' })
+  page.translate()
+
+  page.switchMode({ currentTarget: { dataset: { mode: 'toJargon' } } })
+  assert.strictEqual(page.data.inputText, '我们要赋能业务', '切换方向应保留输入')
+  assert.strictEqual(page.data.mode, 'toJargon')
+  assert.ok(page.data.result.length > 0, '切换方向后应立即翻译')
+})
+
+test('翻译页点历史记录会直接按该方向翻译', () => {
+  installStubs({})
+  const page = loadPage('../pages/translate/translate.js')
+  page.setData({ inputText: '我们要赋能业务', mode: 'toHuman' })
+  page.translate()
+
+  page.onHistoryTap({ currentTarget: { dataset: { original: '我们要赋能业务', mode: 'toHuman' } } })
+  assert.ok(page.data.result.includes('帮助'), `历史点击后未自动翻译: ${page.data.result}`)
+})
+
+test('翻译候选可以切换并切回原词', () => {
+  installStubs({})
+  const page = loadPage('../pages/translate/translate.js')
+  page.setData({ inputText: '这个方案的完整流程是什么', mode: 'toJargon' })
+  page.translate()
+
+  const current = page.data.alternatives.find(item => item.current)
+  const other = page.data.alternatives.find(item => !item.current && item.matchIndex === current.matchIndex)
+  assert.ok(current && other, `应给出候选词且包含其它同义词: ${JSON.stringify(page.data.alternatives)}`)
+
+  page.selectAlternative({ currentTarget: { dataset: { matchIndex: other.matchIndex, word: other.word } } })
+  assert.ok(page.data.result.includes(other.word), `切换候选失败: ${page.data.result}`)
+
+  page.selectAlternative({ currentTarget: { dataset: { matchIndex: current.matchIndex, word: current.word } } })
+  assert.ok(page.data.result.includes(current.word), `切回原词失败: ${page.data.result}`)
 })
 
 test('wordList 按分类加载并自解析分类名', () => {

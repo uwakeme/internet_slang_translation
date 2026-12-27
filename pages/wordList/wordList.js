@@ -18,6 +18,7 @@ Page({
   _visibleCount: PAGE_SIZE,
 
   onLoad: function(options) {
+    options = options || {}
     if (options.favorites) {
       // 我的收藏视图
       this.setData({ isFavorites: true, categoryName: '我的收藏' })
@@ -27,6 +28,20 @@ Page({
     }
 
     var categoryId = parseInt(options.categoryId, 10)
+    if (!categoryId || isNaN(categoryId)) {
+      // 分类参数缺失或非法：给出明确空态，不展示「NaN 个词汇」
+      this.setData({
+        categoryId: null,
+        categoryName: '未知分类',
+        categoryType: '',
+        words: [],
+        total: 0,
+        hasMore: false
+      })
+      wx.setNavigationBarTitle({ title: '词表' })
+      return
+    }
+
     var category = dataModule.getCategories().find(function(cat) {
       return cat.id === categoryId
     })

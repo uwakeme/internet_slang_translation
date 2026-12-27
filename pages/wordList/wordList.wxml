@@ -17,6 +17,8 @@
       wx:for="{{words}}"
       wx:key="id"
       bindtap="goToWordDetail"
+      hover-class="word-card-active"
+      hover-stay-time="80"
       data-id="{{item.id}}"
       aria-role="button"
       aria-label="{{item.word}}，查看词条详情"

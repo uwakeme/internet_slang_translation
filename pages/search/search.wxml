@@ -41,6 +41,8 @@
         wx:for="{{searchResults}}"
         wx:key="id"
         bindtap="goToWordDetail"
+        hover-class="word-item-active"
+        hover-stay-time="80"
         data-id="{{item.id}}"
         aria-role="button"
         aria-label="{{item.word}}，查看词条详情"
@@ -48,12 +50,12 @@
       >
         <view class="word-header">
           <text class="word-title">
-            <text wx:for="{{item.wordSegs}}" wx:for-item="seg" wx:for-index="segIdx" wx:key="segIdx" class="{{seg.highlight ? 'highlight' : ''}}">{{seg.text}}</text>
+            <text wx:for="{{item.wordSegs}}" wx:for-item="seg" wx:key="key" class="{{seg.highlight ? 'highlight' : ''}}">{{seg.text}}</text>
           </text>
           <text class="category-label">{{item.categoryName}}</text>
         </view>
         <text class="word-meaning">
-          <text wx:for="{{item.meaningSegs}}" wx:for-item="seg" wx:for-index="segIdx" wx:key="segIdx" class="{{seg.highlight ? 'highlight' : ''}}">{{seg.text}}</text>
+          <text wx:for="{{item.meaningSegs}}" wx:for-item="seg" wx:key="key" class="{{seg.highlight ? 'highlight' : ''}}">{{seg.text}}</text>
         </text>
         
         <view class="word-tags">
@@ -63,6 +65,7 @@
             wx:for-item="tag"
             wx:key="*this"
             catchtap="searchByTag"
+            hover-class="tag-item-active"
             data-tag="{{tag}}"
             aria-role="button"
             aria-label="搜索标签 {{tag}}"

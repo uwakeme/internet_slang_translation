@@ -16,7 +16,7 @@
         <text class="online-label">今晚在线</text>
       </view>
       <view class="night-sticker">热点<br/>捕手</view>
-      <text class="eyebrow fade-in delay-1">CITY EDITION · 20:26</text>
+      <text class="eyebrow fade-in delay-1">CITY EDITION · {{editionTime}}</text>
       <view class="hero-title fade-in delay-1">
         <text>今晚的</text>
         <text class="accent-line">互联网</text>
@@ -36,7 +36,7 @@
         <text class="section-kicker">一句话破译</text>
         <text class="section-note">LIVE DEMO</text>
       </view>
-      <view class="decode-card">
+      <view class="decode-card" bindtap="goToWordDetail" data-id="{{previewWord.id}}" hover-class="decode-card-active" hover-stay-time="80">
         <view class="decode-source">
           <text class="mini-label">你听到的</text>
           <text class="source-text">这个视频把我{{previewWord.word}}了</text>
@@ -69,7 +69,7 @@
     <view class="section category-section">
       <view class="section-heading">
         <view class="heading-left"><text class="heading-mark">✦</text><text class="section-kicker">逛逛词库</text></view>
-        <text class="section-note">15 个分类</text>
+        <text class="section-note">{{categoryTotal}} 个分类</text>
       </view>
       <view class="category-block" wx:for="{{categorySections}}" wx:key="id">
         <view class="category-title-row" data-id="{{item.id}}" bindtap="goToCategory" hover-class="category-title-active" hover-stay-time="80">

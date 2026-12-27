@@ -33,6 +33,19 @@
     return head || meaning
   }
 
+  // 反向词典（人话→黑话）的 key：完整释义 + 释义首义 + brief 短释义
+  // 三者都来自词条本身，保证词典完全由 data/words.js 派生
+  function humanKeysFor(item) {
+    var keys = []
+    var meaning = String(item.meaning || '')
+    var sense = firstSense(meaning)
+    var brief = item.brief ? String(item.brief) : ''
+    if (meaning) keys.push(meaning)
+    if (sense && sense !== meaning) keys.push(sense)
+    if (brief && brief !== meaning && brief !== sense) keys.push(brief)
+    return keys
+  }
+
   function isSingleHan(term) {
     return /^[\u3400-\u9fff\uf900-\ufaff]$/.test(term)
   }
@@ -129,8 +142,22 @@
 
     words.forEach(function (item) {
       jargonToHuman[item.word] = item.brief || item.meaning
-      if (!humanCandidates[item.meaning]) humanCandidates[item.meaning] = []
-      humanCandidates[item.meaning].push({ word: item.word, id: item.id })
+      humanKeysFor(item).forEach(function (key) {
+        if (!humanCandidates[key]) humanCandidates[key] = []
+        var duplicated = false
+        for (var i = 0; i < humanCandidates[key].length; i++) {
+          if (humanCandidates[key][i].word === item.word) { duplicated = true; break }
+        }
+        if (!duplicated) humanCandidates[key].push({ word: item.word, id: item.id })
+      })
+    })
+
+    // 同一短语下的候选词：短词优先、同长度按 id 升序，结果稳定可预期
+    Object.keys(humanCandidates).forEach(function (key) {
+      humanCandidates[key].sort(function (a, b) {
+        if (a.word.length !== b.word.length) return a.word.length - b.word.length
+        return a.id - b.id
+      })
     })
 
     var humanPhrases = Object.assign({}, DEFAULT_HUMAN_PHRASES, options.humanPhrases || {})

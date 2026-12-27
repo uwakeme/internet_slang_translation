@@ -12,11 +12,14 @@ function shortenMeaning(meaning) {
     : meaning
 }
 
+function currentEditionTime() {
+  var now = new Date()
+  return ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2)
+}
+
 function buildHotWords() {
   // 今日热词从「网络热词」分类按日期轮换（见 utils/data.js getTodayHotWords）
-  return dataModule.getTodayHotWords().slice(0, HOT_WORDS_LIMIT).map(function (w) {
-    return { id: w.id, word: w.word, meaning: shortenMeaning(w.meaning) }
-  })
+  return dataModule.getTodayHotWords().slice(0, HOT_WORDS_LIMIT)
 }
 
 function buildCategorySections(categories) {
@@ -51,6 +54,8 @@ Page({
   data: {
     hotWords: [],
     categorySections: [],
+    categoryTotal: 0,
+    editionTime: '',
     loading: true,
     error: '',
     previewWord: null
@@ -60,12 +65,29 @@ Page({
     this.loadData()
   },
 
+  onShow: function () {
+    this.setData({ editionTime: currentEditionTime() })
+  },
+
   loadData: function () {
     this.setData({ loading: true, error: '' })
     try {
-      var hotWords = buildHotWords()
-      var sections = buildCategorySections(dataModule.getCategories())
-      this.setData({ hotWords: hotWords, categorySections: sections, previewWord: hotWords[0] || null, loading: false })
+      var hotRaw = buildHotWords()
+      var hotWords = hotRaw.map(function (w) {
+        return { id: w.id, word: w.word, meaning: shortenMeaning(w.meaning) }
+      })
+      var preview = hotRaw[0]
+      var previewWord = preview
+        ? { id: preview.id, word: preview.word, meaning: preview.meaning }
+        : null
+      this.setData({
+        hotWords: hotWords,
+        categorySections: buildCategorySections(dataModule.getCategories()),
+        categoryTotal: dataModule.getCategories().length,
+        editionTime: currentEditionTime(),
+        previewWord: previewWord,
+        loading: false
+      })
     } catch (err) {
       console.error('[index onLoad] failed:', err)
       this.setData({ loading: false, error: '首页加载失败，请重试' })
@@ -91,6 +113,7 @@ Page({
 
   goToWordDetail: function (e) {
     var wordId = e.currentTarget.dataset.id
+    if (!wordId) return
     wx.navigateTo({
       url: '/pages/wordDetail/wordDetail?id=' + wordId
     })

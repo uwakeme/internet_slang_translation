@@ -38,8 +38,8 @@
       <text class="char-count">{{inputText.length}}/1000</text>
     </view>
     
-    <button class="translate-btn" bindtap="translate" disabled="{{translating}}" data-mode="{{mode}}">
-      <text>{{translating ? '翻译中...' : '开始翻译'}}</text>
+    <button class="translate-btn" bindtap="translate" data-mode="{{mode}}">
+      <text>开始翻译</text>
     </button>
     
     <view class="result-card" wx:if="{{result}}">
@@ -47,16 +47,16 @@
         <text class="section-title">翻译结果</text>
         <button class="copy-btn" bindtap="copyResult" size="mini">复制</button>
       </view>
-      <view class="result-content fade-in-up">
-        <text wx:for="{{resultSegments}}" wx:key="index" class="result-text {{item.matched ? 'result-highlight' : ''}}">{{item.text}}</text>
+      <view class="result-content fade-in-up" style="animation-name: {{animName}};">
+        <text wx:for="{{resultSegments}}" wx:key="uid" class="result-text {{item.matched ? 'result-highlight' : ''}}">{{item.text}}</text>
       </view>
       <view class="alternatives" wx:if="{{alternatives.length > 0}}">
-        <text class="alternative-label">也可以译为</text>
+        <text class="alternative-label">可替换的黑话</text>
         <view class="alternative-list">
           <button
-            class="alternative-btn"
+            class="alternative-btn {{item.current ? 'alternative-current' : ''}}"
             wx:for="{{alternatives}}"
-            wx:key="index"
+            wx:key="key"
             data-match-index="{{item.matchIndex}}"
             data-word="{{item.word}}"
             bindtap="selectAlternative"
@@ -77,7 +77,7 @@
       <button class="clear-btn" bindtap="clearHistory" size="mini">清空</button>
     </view>
     <view class="history-list">
-      <view class="history-item" wx:for="{{history}}" wx:key="index" bindtap="onHistoryTap" data-index="{{index}}" data-original="{{item.original}}" data-mode="{{item.mode}}">
+      <view class="history-item" wx:for="{{history}}" wx:key="key" bindtap="onHistoryTap" data-index="{{index}}" data-original="{{item.original}}" data-mode="{{item.mode}}">
         <view class="history-content">
           <text class="original">{{item.original}}</text>
           <text class="arrow">↓</text>

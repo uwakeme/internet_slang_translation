@@ -140,6 +140,27 @@ test('翻译页安全处理非法 URI 参数', () => {
   assert.doesNotThrow(() => page.onLoad({ word: '%' }))
 })
 
+test('翻译历史按去空格后的原文去重', () => {
+  installStubs({})
+  const page = loadPage('../pages/translate/translate.js')
+  page.setData({ inputText: '我们要赋能业务 ' })
+  page.translate()
+  page.setData({ inputText: '我们要赋能业务' })
+  page.translate()
+  assert.strictEqual(page.data.history.length, 1, '空格差异不应产生两条历史')
+})
+
+test('搜索结果只保留页面实际展示的字段', () => {
+  installStubs({})
+  const page = loadPage('../pages/search/search.js')
+  page.onSearch({ currentTarget: { dataset: { keyword: '赋能' } } })
+  page.setData({ searchKeyword: '赋能' })
+  page.onSearch()
+  assert.ok(page.data.searchResults.length > 0)
+  assert.ok(Object.prototype.hasOwnProperty.call(page.data.searchResults[0], 'wordSegs'))
+  assert.ok(!Object.prototype.hasOwnProperty.call(page.data.searchResults[0], 'example'), '不应把未展示的 example 带进 setData')
+})
+
 test('标签搜索会取消旧防抖搜索且不会留下加载态', () => {
   withFakeTimers(timers => {
     installStubs({})

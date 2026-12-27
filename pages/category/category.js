@@ -1,5 +1,16 @@
 var dataModule = require('../../utils/data.js')
 
+var MAX_STAGGER = 5
+var STAGGER_STEP = 0.05
+
+function withStagger(list) {
+  return list.map(function (item, index) {
+    return Object.assign({}, item, {
+      delay: Math.min(index, MAX_STAGGER) * STAGGER_STEP
+    })
+  })
+}
+
 Page({
   data: {
     jargonCategories: [],
@@ -11,11 +22,9 @@ Page({
   },
 
   loadCategories: function() {
-    var jargonCats = dataModule.getJargonCategories()
-    var professionalCats = dataModule.getProfessionalCategories()
     this.setData({
-      jargonCategories: jargonCats,
-      professionalCategories: professionalCats
+      jargonCategories: withStagger(dataModule.getJargonCategories()),
+      professionalCategories: withStagger(dataModule.getProfessionalCategories())
     })
   },
 
@@ -33,8 +42,9 @@ Page({
   },
 
   onShareAppMessage: function() {
+    var total = dataModule.getCategories().length
     return {
-      title: '互联网黑话词库｜15大分类一次看懂',
+      title: '互联网黑话词库｜' + total + '大分类一次看懂',
       path: '/pages/index/index'
     }
   }

@@ -16,6 +16,12 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: 检查上传密钥未入库
+        run: |
+          if git ls-files -- 'secret' '*.key' | grep -q .; then
+            echo "::error::检测到密钥文件被提交（secret/ 或 *.key），请立即移出仓库并轮换密钥"
+            exit 1
+          fi
       - run: npm ci
       - run: npm run verify
       - run: git diff --exit-code

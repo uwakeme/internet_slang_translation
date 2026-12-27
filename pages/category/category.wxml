@@ -29,8 +29,10 @@
         wx:for="{{jargonCategories}}" 
         wx:key="id"
         bindtap="goToWordList"
+        hover-class="category-item-active"
+        hover-stay-time="80"
         data-id="{{item.id}}"
-        style="animation-delay: {{index * 0.08}}s"
+        style="animation-delay: {{item.delay}}s"
       >
         <view class="category-icon">
           <image wx:if="{{item.iconType === 'image'}}" class="category-icon-img" src="{{item.icon}}" mode="aspectFit"/>
@@ -57,8 +59,10 @@
         wx:for="{{professionalCategories}}" 
         wx:key="id"
         bindtap="goToWordList"
+        hover-class="category-item-active"
+        hover-stay-time="80"
         data-id="{{item.id}}"
-        style="animation-delay: {{index * 0.08}}s"
+        style="animation-delay: {{item.delay}}s"
       >
         <view class="category-icon">
           <image wx:if="{{item.iconType === 'image'}}" class="category-icon-img" src="{{item.icon}}" mode="aspectFit"/>

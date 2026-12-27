@@ -1,13 +1,13 @@
 # AGENTS.md
 
-互联网黑话翻译器 · 微信小程序：黑话↔人话双向翻译，内置 700+ 条词条、15 个分类，配套搜索、收藏、分享、词条详情与网页版主页。
+互联网黑话翻译器 · 微信小程序：黑话↔人话双向翻译，内置 755 条词条、15 个分类，配套搜索、收藏、分享、词条详情与网页版主页。
 
 ## 环境与命令
 
 本仓库有 `package.json`（仅脚本入口，**无第三方依赖**），小程序无需 `npm install`；唯一的 npm 依赖（miniprogram-ci）装在仓库外。
 
 - 开发：用微信开发者工具导入本目录，appid `wx52b8efe35d34c55d`，基础库 3.8.10（`project.private.config.json` 可覆盖为更高版本）
-- 测试：`npm test` — `scripts/check.js` 46 项冒烟测试（数据完整性 + 引擎回归 + 页面逻辑模拟）＋ `scripts/test-regressions.js` 13 项回归测试，退出码非 0 即失败
+- 测试：`npm test` — `scripts/check.js` 54 项冒烟测试（数据完整性 + 引擎回归 + 页面逻辑模拟）＋ `scripts/test-regressions.js` 15 项回归测试，退出码非 0 即失败
 - 重建网页版主页：`node scripts/build-homepage.js` — 把 `data/words.js` 与共享翻译核心注入 `docs/`，与小程序同源；`npm run build:check` 校验生成物一致
 - 上传开发版本：`node ~/.config/wxci/release.js` — 仓库外脚本，见「发布流程」
 - Node：v24+ 即可（`package.json` 要求 `node >= 24`；测试无第三方依赖）
@@ -15,11 +15,11 @@
 ## 项目结构
 
 - `pages/` — 6 个页面：`index`（首页/今日热词）、`category`（分类）、`translate`（翻译）、`search`（搜索）、`wordList`（词表/收藏夹）、`wordDetail`（详情）
-- `data/` — `categories.js`（15 个分类）、`words.js`（700+ 条词条，运行时唯一数据源）
+- `data/` — `categories.js`（15 个分类）、`words.js`（755 条词条，运行时唯一数据源）
 - `utils/` — `data.js`（数据访问/搜索/今日热词轮换）、`translator.js`（小程序侧翻译入口）、`translator-core.js`（小程序与网页版共享的翻译核心）
 - `scripts/` — `check.js`（冒烟测试）、`test-regressions.js`（回归测试）、`build-homepage.js`（主页生成）、`clean-data.js` 与 `fix-data-20261012.js`（一次性数据修复脚本）
 - `docs/` — 网页版主页 `index.html` + `assets/data.js` + `assets/translator-core.js`（数据同源，勿手改生成段）
-- `images/` — tabBar 图标 + `categories/`（小程序用 PNG，网页版用同目录 SVG）
+- `images/` — tabBar 图标 + `categories/`（小程序运行时只用 PNG；同目录 SVG 是网页版图标的**源文件**，由 `scripts/build-homepage.js` 复制到 `docs/assets/categories/`，不参与小程序运行）
 - `secret/` — 小程序上传密钥（已 gitignore，禁止提交）
 
 ## 数据维护规则
@@ -30,6 +30,8 @@
 - 文本使用全角标点（，；：），不得残留半角 `,` `;`
 - 词条名不得重复（忽略大小写）；`categoryId` 必须存在于 `categories.js`
 - 翻译词典全部由 `data/words.js` 派生：**不要**在 `utils/translator.js` 里新增硬编码词条
+- 反向词典（人话→黑话）由词条的 `brief`、释义首义与完整释义三者派生；补齐 `brief` 就能直接提升反向翻译覆盖率
+- 少量「人话短语→黑话」的直达映射集中在 `utils/translator-core.js` 的 `DEFAULT_HUMAN_PHRASES`，其目标词必须是词库里存在的词条
 
 ## 代码约定
 
@@ -38,7 +40,9 @@
 - 页面一律通过 `utils/data.js` 取数据，不要在页面里直接 `require('../../data/words.js')`
 - 翻译引擎在模块加载时构建词典、单趟正则替换：保持「最长优先 + 不连锁替换」，禁止改成逐词扫描
 - 翻译核心只有一份：`utils/translator-core.js`，由小程序侧 `utils/translator.js` 与网页版 `docs/assets/translator-core.js` 共同复用；改完必须跑 `npm run build:check`，确认双端行为一致
-- WXSS 沿用 `app.wxss` 的深色渐变主题（主色 `#f5a623`，底色 `#0c0e14`）
+- WXSS 沿用 `app.wxss` 的深色渐变主题（主色 `#ff7a59`，辅色 `#7db7ff`，底色 `#101a2b`）；颜色统一走 `app.wxss` 里的 CSS 变量（`--c-primary` / `--c-accent` / `--c-bg` / `--c-text` 等），页面 wxss 不要直接写十六进制色值
+- `wx:key` 必须是列表项自身的属性（如 `id`）或 `*this`；不要写 `wx:key="index"` 这类 for-index 别名（解析结果为 undefined，会退化成按索引 diff）
+- 可点击控件最小高度不低于 72rpx，正文字号不低于 22rpx
 
 ## 测试
 
@@ -114,5 +118,6 @@
 ## 安全
 
 - `secret/` 与 `*.key` 已在 `.gitignore`；禁止提交上传密钥
+- 上传包忽略清单写在 `project.config.json` 的 `packOptions.ignore`（含 `secret/`、非运行时文档与资源）；仓库外的 `release.js` 另有一份忽略清单，改打包内容时两处要同步
 - 不要在代码、脚本或日志里打印 access_token、私钥内容
 - `project.private.config.json` 属开发者本地覆盖配置，改动不要当作项目约定
